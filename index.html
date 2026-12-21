@@ -9,7 +9,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-<script src="shim.js?v=47"></script>
+<script src="shim.js?v=48"></script>
 </head><body>
 
 <meta name="claude:search" content="Herramienta de trabajo privada con resumen de la cadena de valor, objetivos, finanzas, reservas web y logística, con contraseña y acceso aprobado por la dueña, de una marca de chocolate con tres modos. Se puede instalar como app de escritorio. Puntos de venta: mapa al estilo Google Maps de las tiendas de Euskal Herria con CRM, pedidos, ventas y stock, tareas, tablero Kanban y rutas. Oportunidades: eventos y ferias de España, inversión, ayudas, aceleradoras, mentoría, investigación, marketing, distribuidoras, obradores aliados, coworkings y casas de las mujeres, con calendario y CRM de contactos. Equipo y formación: cronograma tipo Gantt, plan de formación filtrable y roles. Se instala como app de escritorio.">
@@ -1825,7 +1825,7 @@ function bindTodo(){const P=$("pane");$("pane").querySelectorAll("[data-go]").fo
  P.querySelectorAll("[data-co2]").forEach(c=>c.onchange=async()=>{const[id,k]=c.dataset.co2.split("|");try{await db.doc("ventas/"+id).update({[k]:c.checked,[k+"F"]:c.checked?TODAY:"",t:Date.now()})}catch(e){toast("No se pudo guardar")}})}
 
 /* aviso de versión nueva */
-const APP_VER=47;let verSub=false;
+const APP_VER=48;let verSub=false;
 function verInit(){if(verSub||!db)return;verSub=true;try{db.doc("app/version").onSnapshot(s=>{const v=s.exists?+s.data().v||0:0;let b=document.getElementById("verBar");if(v>APP_VER){if(!b){b=document.createElement("div");b.id="verBar";b.className="verbar";b.innerHTML='<b>Hay una versión nueva de la app.</b> <button type="button" class="zb sm pri" id="verGo">Actualizar ahora</button> <small>Si no cambia, cierra y vuelve a abrir la app o recarga la página.</small>';document.body.prepend(b);document.getElementById("verGo").onclick=()=>{try{location.reload()}catch(e){}}}}else if(b)b.remove()},()=>{})}catch(e){}}
 
 /* ---------- v27: editar ventas desde Cobros y Todo en orden ---------- */
@@ -2039,8 +2039,8 @@ function noEditHelp(why){const em=esc(EXT?.user?.email||"");
  <ol class="nhl"><li>Pídele a Olaia que te añada: en Küme, <b>👥 Usuarios → Añadir</b> con tu correo.</li><li>Cuando te avise, pulsa «Comprobar otra vez».</li></ol>
  <div class="pqb"><a class="pri" href="https://wa.me/?text=${encodeURIComponent("Hola Olaia, ¿me añades a la app de Küme? Mi correo es "+(EXT?.user?.email||""))}" target="_blank" rel="noopener">Pedírselo por WhatsApp</a><button type="button" onclick="location.reload()">Comprobar otra vez</button><button type="button" id="kOut">Entrar con otra cuenta</button></div>`);
  $("kOut").onclick=()=>EXT.auth.signOut().then(()=>location.reload())}
-async function kSeedMembers(){if(!EXT.isOwner())return;try{const s=await db.collection("miembros").limit(5).get();if(!s.empty)return;const b=EXT.fs.batch();
- [["kumeforher@gmail.com","Olaia","Cadena de valor, web, herramientas y visión global"],["olaiagarcia2005@gmail.com","Olaia","Cadena de valor, web, herramientas y visión global"],["jare.landa@alumni.mondragon.edu","Jare","Comunicación y marca"],["iratitelleriamartin@gmail.com","Irati","Legal y finanzas"]].forEach(([e,n,r])=>b.set(EXT.fs.doc("miembros/"+e),{nombre:n,rol:r,at:Date.now()}));await b.commit()}catch(e){}}
+async function kSeedMembers(){if(!EXT.isOwner())return;try{const s=await db.collection("miembros").get();const have=new Set(s.docs.map(d=>d.id));const b=EXT.fs.batch();let n=0;
+ [["kumeforher@gmail.com","Olaia","Cadena de valor, web, herramientas y visión global"],["olaiagarcia2005@gmail.com","Olaia","Cadena de valor, web, herramientas y visión global"],["jare.landa@alumni.mondragon.edu","Jare","Comunicación y marca"],["iratitelleriamartin@gmail.com","Irati","Legal y finanzas"]].forEach(([e,nm,r])=>{if(!have.has(e)){b.set(EXT.fs.doc("miembros/"+e),{nombre:nm,rol:r,at:Date.now()});n++}});if(n)await b.commit()}catch(e){console.warn("seed",e)}}
 async function kExport(){toast("Preparando la copia…");const out={};for(const c of KCOLS){try{const s=await db.collection(c).get();if(!s.empty){out[c]={};s.docs.forEach(d=>out[c][d.id]=d.data())}}catch(e){}}
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:"application/json"}));a.download="kume-copia-"+TODAY+".json";document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1500);
  try{await db.doc("meta/copia").set({at:Date.now(),f:TODAY})}catch(e){}toast("Copia descargada: guárdala en vuestro Drive")}
