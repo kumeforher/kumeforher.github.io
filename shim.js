@@ -5,7 +5,7 @@ firebase.initializeApp(cfg);
 const auth=firebase.auth(),fs=firebase.firestore();
 try{fs.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
 try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
-const OWNERS=["kumeforher@gmail.com","olaya.garcia2005@gmail.com"];
+const OWNERS=["kumeforher@gmail.com","olaiagarcia2005@gmail.com"];
 window.KUME_EXT={auth,fs,OWNERS,user:null,isOwner:()=>!!window.KUME_EXT.user&&OWNERS.includes((window.KUME_EXT.user.email||"").toLowerCase())};
 let ready,shown=false;const userP=new Promise(r=>ready=r);
 const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:"select_account"});
