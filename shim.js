@@ -11,8 +11,12 @@ let ready,shown=false;const userP=new Promise(r=>ready=r);
 const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:"select_account"});
 function loginBox(msg){let o=document.getElementById("kLogin");if(!o){o=document.createElement("div");o.id="kLogin";document.body.appendChild(o)}
  o.innerHTML=`<div class="kl-card"><img src="icon-192.png" alt="" width="96" height="96"><h1>Küme</h1><p>Entra con tu cuenta de Google del equipo.</p><button type="button" id="kGo">Iniciar sesión con Google</button><p class="kl-err">${msg||""}</p></div>`;
- document.getElementById("kGo").onclick=async()=>{try{await auth.signInWithPopup(prov)}catch(e){if(/popup/i.test(e.code||""))try{await auth.signInWithRedirect(prov)}catch(e2){loginBox("No se pudo abrir Google: "+(e2.message||e2.code))}else if(e.code!=="auth/cancelled-popup-request")loginBox("No se pudo entrar: "+(e.message||e.code))}}}
-auth.getRedirectResult().catch(e=>loginBox("No se pudo entrar: "+(e.message||e.code)));
+ document.getElementById("kGo").onclick=async()=>{try{await auth.signInWithPopup(prov)}catch(e){const c=e.code||"";
+ if(c==="auth/popup-blocked")loginBox("El navegador ha bloqueado la ventana de Google. Arriba a la derecha de la barra de direcciones sale un icono de ventana bloqueada: púlsalo, elige «Permitir siempre» y vuelve a pulsar el botón.");
+ else if(c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")loginBox("Se cerró la ventana de Google antes de terminar. Vuelve a pulsar el botón y elige tu cuenta.");
+ else if(c==="auth/unauthorized-domain")loginBox("Falta añadir kumeforher.github.io en Firebase → Authentication → Configuración → Dominios autorizados.");
+ else loginBox("No se pudo entrar ("+c+"). Mándale una captura a Olaia.")}}}
+
 auth.onAuthStateChanged(async u=>{
  if(!u){shown=true;const f=()=>loginBox();document.body?f():addEventListener("DOMContentLoaded",f);return}
  window.KUME_EXT.user=u;
