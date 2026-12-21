@@ -9,7 +9,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-<script src="shim.js?v=46"></script>
+<script src="shim.js?v=47"></script>
 </head><body>
 
 <meta name="claude:search" content="Herramienta de trabajo privada con resumen de la cadena de valor, objetivos, finanzas, reservas web y logística, con contraseña y acceso aprobado por la dueña, de una marca de chocolate con tres modos. Se puede instalar como app de escritorio. Puntos de venta: mapa al estilo Google Maps de las tiendas de Euskal Herria con CRM, pedidos, ventas y stock, tareas, tablero Kanban y rutas. Oportunidades: eventos y ferias de España, inversión, ayudas, aceleradoras, mentoría, investigación, marketing, distribuidoras, obradores aliados, coworkings y casas de las mujeres, con calendario y CRM de contactos. Equipo y formación: cronograma tipo Gantt, plan de formación filtrable y roles. Se instala como app de escritorio.">
@@ -1825,7 +1825,7 @@ function bindTodo(){const P=$("pane");$("pane").querySelectorAll("[data-go]").fo
  P.querySelectorAll("[data-co2]").forEach(c=>c.onchange=async()=>{const[id,k]=c.dataset.co2.split("|");try{await db.doc("ventas/"+id).update({[k]:c.checked,[k+"F"]:c.checked?TODAY:"",t:Date.now()})}catch(e){toast("No se pudo guardar")}})}
 
 /* aviso de versión nueva */
-const APP_VER=46;let verSub=false;
+const APP_VER=47;let verSub=false;
 function verInit(){if(verSub||!db)return;verSub=true;try{db.doc("app/version").onSnapshot(s=>{const v=s.exists?+s.data().v||0:0;let b=document.getElementById("verBar");if(v>APP_VER){if(!b){b=document.createElement("div");b.id="verBar";b.className="verbar";b.innerHTML='<b>Hay una versión nueva de la app.</b> <button type="button" class="zb sm pri" id="verGo">Actualizar ahora</button> <small>Si no cambia, cierra y vuelve a abrir la app o recarga la página.</small>';document.body.prepend(b);document.getElementById("verGo").onclick=()=>{try{location.reload()}catch(e){}}}}else if(b)b.remove()},()=>{})}catch(e){}}
 
 /* ---------- v27: editar ventas desde Cobros y Todo en orden ---------- */
@@ -2032,6 +2032,9 @@ function navInit(){if($("kNav"))return;document.body.classList.add("hasnav");
 const EXT=window.KUME_EXT;
 const KCOLS=["shops","tareas","ventas","opps","mercados","contactos","reuniones","posibles","analisis","aprendizajes","areas","bienestar","cadena","colab","contenidos","cruce","equipo","estado","eventos","evplan","finanzas","gastos","hitos","horas","meta","metricas","objetivos","puestos","radar","recuentos","recursos","resumen","retros","reunionesEq","stock","sync","traspasos","acceso_ok","presencia","perfiles","miembros"];
 function noEditHelp(why){const em=esc(EXT?.user?.email||"");
+ const u=EXT?.user;if(u&&!u.emailVerified){lockShow(`<h2>Falta confirmar tu correo</h2><p>Has creado una contraseña para <b>${em}</b>, pero ese correo todavía no está confirmado, así que por seguridad la app no te deja entrar.</p><p><b>Lo más fácil:</b> entra con Google con ese mismo correo.</p><div class="pqb"><button type="button" class="pri" id="kG2">Entrar con Google</button><button type="button" id="kRes2">Reenviar correo de confirmación</button><button type="button" onclick="location.reload()">Ya lo he confirmado</button></div><p class="zmute" id="kM2"></p>`);
+  $("kG2").onclick=async()=>{const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:"select_account",login_hint:u.email});try{await EXT.auth.signOut();await EXT.auth.signInWithPopup(pr);location.reload()}catch(e){$("kM2").textContent="No se pudo abrir Google ("+(e.code||"")+")"}};
+  $("kRes2").onclick=async()=>{try{await u.sendEmailVerification({url:location.origin+"/"});$("kM2").textContent="Enviado. Mira también en Spam."}catch(e){$("kM2").textContent="Espera unos minutos antes de reenviar."}};return}
  lockShow(`<h2>Todavía no tienes acceso</h2><p>Has entrado como <b>${em}</b>, pero esta cuenta aún no está en el equipo de Küme.</p>
  <ol class="nhl"><li>Pídele a Olaia que te añada: en Küme, <b>👥 Usuarios → Añadir</b> con tu correo.</li><li>Cuando te avise, pulsa «Comprobar otra vez».</li></ol>
  <div class="pqb"><a class="pri" href="https://wa.me/?text=${encodeURIComponent("Hola Olaia, ¿me añades a la app de Küme? Mi correo es "+(EXT?.user?.email||""))}" target="_blank" rel="noopener">Pedírselo por WhatsApp</a><button type="button" onclick="location.reload()">Comprobar otra vez</button><button type="button" id="kOut">Entrar con otra cuenta</button></div>`);
