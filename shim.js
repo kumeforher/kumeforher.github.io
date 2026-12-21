@@ -9,18 +9,27 @@ const OWNERS=["kumeforher@gmail.com","olaiagarcia2005@gmail.com"];
 window.KUME_EXT={auth,fs,OWNERS,user:null,isOwner:()=>!!window.KUME_EXT.user&&OWNERS.includes((window.KUME_EXT.user.email||"").toLowerCase())};
 let ready,shown=false;const userP=new Promise(r=>ready=r);
 const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:"select_account"});
-function loginBox(msg){let o=document.getElementById("kLogin");if(!o){o=document.createElement("div");o.id="kLogin";document.body.appendChild(o)}
- o.innerHTML=`<div class="kl-card"><img src="icon-192.png" alt="" width="96" height="96"><h1>Küme</h1><p>Entra con tu cuenta de Google del equipo.</p><button type="button" id="kGo">Iniciar sesión con Google</button><button type="button" id="kGo2" class="kl-alt">¿No se abre? Entrar en esta misma pestaña</button><p class="kl-err">${msg||""}</p></div>`;
- document.getElementById("kGo2").onclick=()=>{try{sessionStorage.setItem("kRedir","1")}catch(e){}auth.signInWithRedirect(prov).catch(e=>loginBox("No se pudo ir a Google ("+(e.code||e.message)+")"))};
- document.getElementById("kGo").onclick=async()=>{try{await auth.signInWithPopup(prov)}catch(e){const c=e.code||"";
- if(c==="auth/popup-blocked")loginBox("Chrome no ha dejado abrir la ventana de Google. Pulsa el botón de abajo, «Entrar en esta misma pestaña».");
- else if(c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")loginBox("Se cerró la ventana de Google antes de terminar. Vuelve a pulsar el botón y elige tu cuenta.");
- else if(c==="auth/unauthorized-domain")loginBox("Falta añadir kumeforher.github.io en Firebase → Authentication → Configuración → Dominios autorizados.");
- else loginBox("No se pudo entrar ("+c+"). Mándale una captura a Olaia.")}}}
-
-auth.getRedirectResult().catch(e=>{let r=null;try{r=sessionStorage.getItem("kRedir")}catch(x){}if(r)loginBox("Google no ha podido terminar el inicio de sesión ("+(e.code||e.message)+"). Mándale una captura a Olaia.")});
+function loginBox(msg,ok){let o=document.getElementById("kLogin");if(!o){o=document.createElement("div");o.id="kLogin";document.body.appendChild(o)}
+ o.innerHTML=`<div class="kl-card"><img src="icon-192.png" alt="" width="96" height="96"><h1>Küme</h1><p>Entra con tu correo del equipo.</p>
+ <form id="kEF"><input id="kE" type="email" placeholder="tu correo" autocomplete="email" aria-label="Correo" required><input id="kP" type="password" placeholder="contraseña (mínimo 6)" autocomplete="current-password" aria-label="Contraseña" required>
+ <button type="submit" id="kIn">Entrar</button><button type="button" id="kNew" class="kl-alt">Es mi primera vez: crear mi contraseña</button></form>
+ <button type="button" id="kForgot" class="kl-link">He olvidado la contraseña</button>
+ <div class="kl-or"><span>o</span></div><button type="button" id="kGo" class="kl-alt">Entrar con Google</button>
+ <p class="${ok?"kl-ok":"kl-err"}">${msg||""}</p></div>`;
+ const E=()=>document.getElementById("kE").value.trim().toLowerCase(),P=()=>document.getElementById("kP").value;
+ const err=e=>{const c=e.code||"";loginBox(c==="auth/invalid-credential"||c==="auth/wrong-password"||c==="auth/user-not-found"||c==="auth/invalid-login-credentials"?"Correo o contraseña incorrectos. Si es tu primera vez, pulsa «Es mi primera vez».":c==="auth/email-already-in-use"?"Ese correo ya tiene contraseña: pulsa «Entrar» (o «He olvidado la contraseña»).":c==="auth/weak-password"?"La contraseña tiene que tener al menos 6 caracteres.":c==="auth/invalid-email"?"Ese correo no es válido.":c==="auth/operation-not-allowed"?"Falta activar «Correo electrónico/contraseña» en Firebase → Authentication → Método de acceso.":c==="auth/too-many-requests"?"Demasiados intentos. Espera unos minutos.":"No se pudo entrar ("+c+").")};
+ document.getElementById("kEF").onsubmit=async ev=>{ev.preventDefault();try{await auth.signInWithEmailAndPassword(E(),P())}catch(e){err(e)}};
+ document.getElementById("kNew").onclick=async()=>{if(!E()||P().length<6){loginBox("Escribe tu correo y una contraseña nueva de al menos 6 caracteres, y vuelve a pulsar «Es mi primera vez».");return}try{const r=await auth.createUserWithEmailAndPassword(E(),P());await r.user.sendEmailVerification({url:location.origin+"/"})}catch(e){err(e)}};
+ document.getElementById("kForgot").onclick=async()=>{if(!E()){loginBox("Escribe primero tu correo arriba y vuelve a pulsar «He olvidado la contraseña».");return}try{await auth.sendPasswordResetEmail(E());loginBox("Te hemos mandado un correo para crear una contraseña nueva. Mira también en Spam.",true)}catch(e){err(e)}};
+ document.getElementById("kGo").onclick=async()=>{try{await auth.signInWithPopup(prov)}catch(e){const c=e.code||"";if(c!=="auth/popup-closed-by-user"&&c!=="auth/cancelled-popup-request")loginBox("Con Google no ha funcionado en este navegador ("+c+"). Entra con tu correo y contraseña.")}}}
+function verifyBox(u){let o=document.getElementById("kLogin");if(!o){o=document.createElement("div");o.id="kLogin";document.body.appendChild(o)}
+ o.innerHTML=`<div class="kl-card"><img src="icon-192.png" alt="" width="96" height="96"><h1>Confirma tu correo</h1><p>Te hemos mandado un correo a <b>${u.email}</b>. Ábrelo y pulsa el enlace (mira también en Spam). Después vuelve aquí.</p><button type="button" id="kVer">Ya lo he confirmado</button><button type="button" id="kRes" class="kl-alt">Reenviar el correo</button><button type="button" id="kOutV" class="kl-link">Usar otro correo</button><p class="kl-ok" id="kVmsg"></p></div>`;
+ document.getElementById("kVer").onclick=async()=>{await u.reload();if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);location.reload()}else document.getElementById("kVmsg").textContent="Todavía no aparece como confirmado. Pulsa el enlace del correo y vuelve a probar."};
+ document.getElementById("kRes").onclick=async()=>{try{await u.sendEmailVerification({url:location.origin+"/"});document.getElementById("kVmsg").textContent="Reenviado."}catch(e){document.getElementById("kVmsg").textContent="Espera un poco antes de reenviar."}};
+ document.getElementById("kOutV").onclick=()=>auth.signOut()}
 auth.onAuthStateChanged(async u=>{
  if(!u){shown=true;const f=()=>loginBox();document.body?f():addEventListener("DOMContentLoaded",f);return}
+ if(!u.emailVerified&&(u.providerData||[]).some(p=>p.providerId==="password")){shown=true;const f=()=>verifyBox(u);document.body?f():addEventListener("DOMContentLoaded",f);return}
  window.KUME_EXT.user=u;
  try{await fs.doc("perfiles/"+u.uid).set({name:u.displayName||"",email:(u.email||"").toLowerCase(),foto:u.photoURL||"",at:Date.now()},{merge:true})}catch(e){}
  if(shown){location.reload();return}
